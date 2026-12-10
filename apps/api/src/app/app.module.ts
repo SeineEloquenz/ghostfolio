@@ -1,3 +1,4 @@
+import { BullBoardExpressAdapter } from '@ghostfolio/api/adapters/bull-board-express.adapter';
 import { EventsModule } from '@ghostfolio/api/events/events.module';
 import { PortfolioSnapshotComputationExceptionFilter } from '@ghostfolio/api/filters/portfolio-snapshot-computation-exception.filter';
 import { ImpersonationWriteGuard } from '@ghostfolio/api/guards/impersonation-write.guard';
@@ -21,7 +22,6 @@ import {
   THROTTLE_DEFAULT_TTL
 } from '@ghostfolio/common/config';
 
-import { ExpressAdapter } from '@bull-board/express';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { BullModule } from '@nestjs/bull';
@@ -57,6 +57,7 @@ import { InfoModule } from './endpoints/info/info.module';
 import { LogoModule } from './endpoints/logo/logo.module';
 import { MarketDataModule } from './endpoints/market-data/market-data.module';
 import { McpModule } from './endpoints/mcp/mcp.module';
+import { OAuthModule } from './endpoints/oauth/oauth.module';
 import { PlatformsModule } from './endpoints/platforms/platforms.module';
 import { PublicModule } from './endpoints/public/public.module';
 import { SitemapModule } from './endpoints/sitemap/sitemap.module';
@@ -82,14 +83,10 @@ import { PortfolioModule } from './portfolio/portfolio.module';
     AuthModule,
     BenchmarksModule,
     BullBoardModule.forRoot({
-      adapter: ExpressAdapter,
+      adapter: BullBoardExpressAdapter,
       boardOptions: {
         uiConfig: {
-          boardLogo: {
-            height: 0,
-            path: '',
-            width: 0
-          },
+          boardLogo: false,
           boardTitle: 'Job Queues',
           favIcon: {
             alternative: '/assets/favicon-32x32.png',
@@ -127,6 +124,7 @@ import { PortfolioModule } from './portfolio/portfolio.module';
     LogoModule,
     MarketDataModule,
     McpModule,
+    OAuthModule,
     PlatformsModule,
     PortfolioModule,
     PortfolioSnapshotQueueModule,

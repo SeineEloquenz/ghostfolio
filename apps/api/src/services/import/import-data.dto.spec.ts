@@ -1,3 +1,5 @@
+import { COMMENT_MAXIMUM_LENGTH } from '@ghostfolio/common/config';
+
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { DataSource, Type } from '@prisma/client';
 import { readFileSync } from 'node:fs';
@@ -23,13 +25,42 @@ function loadImportData(directory: string, fileName: string): ImportDataDto {
 }
 
 describe('ImportDataDto', () => {
-  it('accepts sample.json', async () => {
-    await expect(
-      validationPipe.transform(loadImportData('ok', 'sample.json'), {
+  it.each(['asset-profile-with-holdings.json', 'sample.json'])(
+    'accepts %s',
+    async (fileName) => {
+      await expect(
+        validationPipe.transform(loadImportData('ok', fileName), {
+          metatype: ImportDataDto,
+          type: 'body'
+        })
+      ).resolves.toBeInstanceOf(ImportDataDto);
+    }
+  );
+
+  it('refuses a comment of an account balance which exceeds the maximum length', async () => {
+    const importData = loadImportData('ok', 'sample.json');
+    const balance = importData.accounts?.[0]?.balances?.[0];
+
+    if (!balance) {
+      throw new Error('Expected account balance in sample.json');
+    }
+
+    balance.comment = 'a'.repeat(COMMENT_MAXIMUM_LENGTH + 1);
+
+    const error: unknown = await validationPipe
+      .transform(importData, {
         metatype: ImportDataDto,
         type: 'body'
       })
-    ).resolves.toBeInstanceOf(ImportDataDto);
+      .catch((validationError: unknown) => validationError);
+
+    expect(error).toBeInstanceOf(BadRequestException);
+
+    expect((error as BadRequestException).getResponse()).toMatchObject({
+      message: [
+        `accounts.0.balances.0.comment must be shorter than or equal to ${COMMENT_MAXIMUM_LENGTH} characters`
+      ]
+    });
   });
 
   it('accepts an asset profile with a scraper configuration', async () => {
@@ -76,6 +107,17 @@ describe('ImportDataDto', () => {
       messages: [
         'activities.0.date must be after 1970',
         'activities.0.date must be a valid ISO 8601 date string'
+      ]
+    },
+    {
+      fileName: 'invalid-holding.json',
+      messages: [
+        'assetProfiles.0.holdings.0.allocationInPercentage must not be less than 0',
+        'assetProfiles.0.holdings.0.allocationInPercentage must not be greater than 1',
+        'assetProfiles.0.holdings.0.allocationInPercentage must be a number conforming to the specified constraints',
+        'assetProfiles.0.holdings.0.weight must not be less than 0',
+        'assetProfiles.0.holdings.0.weight must not be greater than 1',
+        'assetProfiles.0.holdings.0.weight must be a number conforming to the specified constraints'
       ]
     },
     {

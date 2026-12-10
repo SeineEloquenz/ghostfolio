@@ -1,4 +1,9 @@
-import { getHelmetOptions } from '@ghostfolio/api/helper/security-headers.helper';
+import { OAuthTokenService } from '@ghostfolio/api/app/endpoints/oauth/oauth-token.service';
+import { isValidMcpOAuthIssuerUrl } from '@ghostfolio/api/helper/mcp-oauth.helper';
+import {
+  getHelmetOptions,
+  oauthAuthorizeSecurityHeadersMiddleware
+} from '@ghostfolio/api/helper/security-headers.helper';
 import { languageRedirectMiddleware } from '@ghostfolio/api/middlewares/language-redirect.middleware';
 import { createMcpAuthorizationMiddleware } from '@ghostfolio/api/middlewares/mcp-authorization.middleware';
 import { ConfigurationService } from '@ghostfolio/api/services/configuration/configuration.service';
@@ -83,6 +88,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api', {
     exclude: [
       `${BULL_BOARD_ROUTE.substring(1)}{/*wildcard}`,
+      '.well-known{/*wildcard}',
       'sitemap.xml',
       ...SUPPORTED_LANGUAGE_CODES.map((languageCode) => {
         // Exclude language-specific routes with an optional wildcard
@@ -126,6 +132,7 @@ async function bootstrap() {
     });
   }
 
+  app.use(oauthAuthorizeSecurityHeadersMiddleware);
   app.use(languageRedirectMiddleware);
 
   const trustProxy = configurationService.get('TRUST_PROXY');
@@ -155,6 +162,15 @@ async function bootstrap() {
       );
     }
 
+    if (
+      configurationService.get('ENABLE_FEATURE_MCP_OAUTH') &&
+      !isValidMcpOAuthIssuerUrl(configurationService)
+    ) {
+      logger.warn(
+        'The authorization with OAuth 2.1 of the Model Context Protocol (MCP) is enabled, but ROOT_URL does not use HTTPS. The authorization stays disabled. Set ROOT_URL to the public HTTPS URL of the instance.'
+      );
+    }
+
     // The middleware has to be registered before the transport mounts its
     // route, so that an unauthorized request gets the status 401 of the
     // specification instead of an error of the protocol
@@ -163,6 +179,7 @@ async function bootstrap() {
       createMcpAuthorizationMiddleware({
         configurationService,
         impersonationService: app.get(ImpersonationService),
+        oauthTokenService: app.get(OAuthTokenService),
         userService: app.get(UserService)
       })
     );

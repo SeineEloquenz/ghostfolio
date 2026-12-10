@@ -119,7 +119,11 @@ export class DataGatheringService {
     );
 
     for (const assetProfile of Object.values(assetProfiles)) {
-      const { symbol } = assetProfile;
+      const { dataSource, symbol } = assetProfile;
+
+      if (!dataSource || !symbol) {
+        continue;
+      }
 
       const symbolProfile = symbolProfiles.find(
         ({ symbol: symbolProfileSymbol }) => {
@@ -160,7 +164,6 @@ export class DataGatheringService {
         countries,
         currency,
         cusip,
-        dataSource,
         figi,
         figiComposite,
         figiShareClass,
@@ -176,19 +179,19 @@ export class DataGatheringService {
           create: {
             assetClass,
             assetSubClass,
-            countries,
-            currency,
             cusip,
             dataSource,
             figi,
             figiComposite,
             figiShareClass,
-            holdings,
             isin,
             name,
-            sectors,
             symbol,
-            url
+            url,
+            countries: countries ?? undefined,
+            currency: currency ?? '',
+            holdings: holdings ?? undefined,
+            sectors: sectors ?? undefined
           },
           update: {
             assetClass,
@@ -202,9 +205,11 @@ export class DataGatheringService {
             name,
             url,
             // Keep the stored data if no list is available
-            countries: isEmpty(countries) ? undefined : countries,
-            holdings: isEmpty(holdings) ? undefined : holdings,
-            sectors: isEmpty(sectors) ? undefined : sectors
+            countries: isEmpty(countries)
+              ? undefined
+              : (countries ?? undefined),
+            holdings: isEmpty(holdings) ? undefined : (holdings ?? undefined),
+            sectors: isEmpty(sectors) ? undefined : (sectors ?? undefined)
           },
           where: {
             dataSource_symbol: {
@@ -423,7 +428,7 @@ export class DataGatheringService {
             jobId: `${getAssetProfileIdentifier({
               dataSource,
               symbol
-            })}-${format(date, DATE_FORMAT, { in: utc })}`
+            })}-${date ? format(date, DATE_FORMAT, { in: utc }) : ''}`
           }
         };
       })
@@ -616,6 +621,9 @@ export class DataGatheringService {
       await this.prismaService.symbolProfile.findMany({
         orderBy: [{ symbol: 'asc' }],
         select: {
+          _count: {
+            select: { watchedBy: true }
+          },
           activities: {
             orderBy: [{ date: 'asc' }],
             select: { date: true },
@@ -637,7 +645,10 @@ export class DataGatheringService {
       .map((symbolProfile) => {
         let date = symbolProfile.activities?.[0]?.date ?? startDate;
 
-        if (benchmarkAssetProfileIdMap[symbolProfile.id]) {
+        if (
+          benchmarkAssetProfileIdMap[symbolProfile.id] ||
+          symbolProfile._count.watchedBy > 0
+        ) {
           date = this.getEarliestDate(startDate);
         }
 

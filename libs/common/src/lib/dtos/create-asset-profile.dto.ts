@@ -73,6 +73,7 @@ export class CreateAssetProfileDto {
   figiShareClass?: string;
 
   @IsArray()
+  @IsObject({ each: true })
   @IsOptional()
   @Type(() => HoldingDto)
   @ValidateNested({ each: true })
