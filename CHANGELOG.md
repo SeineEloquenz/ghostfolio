@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.105.0 - 2026-12-12
+
+### Added
+
+- Added the authorization consent screen of OAuth 2.1 for the server of the Model Context Protocol (MCP) (experimental)
+
+### Changed
+
+- Improved the style of the loading indicators in the tables
+- Moved the tags in the overview tab of the account detail dialog from experimental to general availability
+- Migrated _Storybook_ from `@storybook/angular` to `@storybook/angular-vite` and removed `@angular-devkit/build-angular`
+- Deprecated the `api/v1/admin/profile-data` endpoints in favor of the `api/v1/asset-profiles` endpoints
+- Extended the endpoint to update the asset profile data (`PATCH api/v1/asset-profiles/:dataSource/:symbol`) in the _Public API_ to support all the fields of the asset profile (experimental)
+- Hardened the validation of the countries and the sectors in the endpoint to update the asset profile data
+- Hardened the validation of the request body in the endpoint to test the scraper configuration
+- Improved the language localization for French (`fr`)
+- Improved the language localization for German (`de`)
+- Upgraded `@trivago/prettier-plugin-sort-imports` from version `6.0.2` to `6.0.3`
+- Upgraded `chartjs-chart-treemap` from version `4.2.2` to `5.0.2`
+
+### Fixed
+
+- Fixed the rendering of the country flags in _Chromium_-based browsers on _Windows_
+- Fixed an internal server error in the endpoints with an invalid data source parameter
+
 ## 3.104.0 - 2026-12-10
 
 ### Added
